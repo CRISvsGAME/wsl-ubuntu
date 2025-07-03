@@ -8,7 +8,7 @@ try {
 
     . "$ConfigFile"
 
-    if (-Not "$Env:Distro") {
+    if (-Not "$Env:Name") {
         Write-Host "Distro Variable Not Set in '$ConfigFile'"
         exit 1
     }
@@ -23,23 +23,49 @@ try {
         exit 1
     }
 
-    if (-Not (Test-Path -Path "$Env:DistrosDir\$Env:Distro" -PathType Container)) {
-        mkdir "$Env:DistrosDir\$Env:Distro"
-    }
-
-    $DistrosPath = Resolve-Path -Path "$Env:DistrosDir\$Env:Distro"
     $BackupsPath = Resolve-Path -Path "$Env:BackupsDir"
-    $BackupsFile = Join-Path -Path "$BackupsPath" -ChildPath "$Env:Distro.tar"
+    $Pattern = "$Env:Name-*.tar"
+    $Backups = Get-ChildItem -Path "$BackupsPath" -Filter $Pattern | Sort-Object Name
 
-    if (-Not (Test-Path -Path "$BackupsFile" -PathType Leaf)) {
-        Write-Host "Backups File Not Found in '$BackupsFile'"
+    if ($Backups.Count -eq 0) {
+        Write-Host "No Backups Found in '$BackupsPath' Matching '$Pattern'"
         exit 1
     }
 
-    wsl --unregister "$Env:Distro"
-    wsl --import "$Env:Distro" "$DistrosPath" "$BackupsFile"
+    Write-Host "Available Backups:"
 
-    Write-Host "Distro '$Env:Distro' Imported to '$DistrosPath'"
+    for ($i = 0; $i -lt $Backups.Count; $i++) {
+        $BackupName = $Backups[$i].Name
+        $BackupDate = $Backups[$i].LastWriteTime.ToString("dd/MM/yyyy HH:mm:ss")
+        Write-Host "$($i + 1)) Name: $BackupName - Date: $BackupDate"
+    }
+
+    Write-Host "C) Cancel"
+
+    $Selection = Read-Host "Enter The Number of The Backup to Import"
+
+    if ($Selection -match "^[cC]$") {
+        Write-Host "Import Cancelled"
+        exit 0
+    }
+
+    if ($Selection -notmatch "^\d+$" -or [int]$Selection -lt 1 -or [int]$Selection -gt $Backups.Count) {
+        Write-Host "Invalid Selection"
+        exit 1
+    }
+
+    $BackupsFile = $Backups[$Selection - 1].FullName
+
+    if (-Not (Test-Path -Path "$Env:DistrosDir\$Env:Name" -PathType Container)) {
+        mkdir "$Env:DistrosDir\$Env:Name"
+    }
+
+    $DistrosPath = Resolve-Path -Path "$Env:DistrosDir\$Env:Name"
+
+    wsl --unregister "$Env:Name"
+    wsl --import "$Env:Name" "$DistrosPath" "$BackupsFile"
+
+    Write-Host "Distro '$Env:Name' Imported to '$DistrosPath'"
 }
 catch {
     Write-Host "Export Error: $($PsItem.Exception.Message)"

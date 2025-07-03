@@ -8,8 +8,8 @@ try {
 
     . "$ConfigFile"
 
-    if (-Not "$Env:Distro") {
-        Write-Host "Distro Variable Not Set in '$ConfigFile'"
+    if (-Not "$Env:Name") {
+        Write-Host "Name Variable Not Set in '$ConfigFile'"
         exit 1
     }
 
@@ -23,12 +23,17 @@ try {
     }
 
     $BackupsPath = Resolve-Path -Path "$Env:BackupsDir"
-    $BackupsFile = Join-Path -Path "$BackupsPath" -ChildPath "$Env:Distro.tar"
+    $BackupsFile = Join-Path -Path "$BackupsPath" -ChildPath "$Env:Name.tar"
 
-    wsl --terminate "$Env:Distro"
-    wsl --export "$Env:Distro" "$BackupsFile"
+    wsl --terminate "$Env:Name"
+    wsl --export "$Env:Name" "$BackupsFile"
 
-    Write-Host "Distro '$Env:Distro' Exported to '$BackupsFile'"
+    $FileInfo = Get-Item -Path "$BackupsFile"
+    $Creation = $FileInfo.LastWriteTime.ToString("yyyyMMddHHmmss")
+    $TimeFile = Join-Path -Path "$BackupsPath" -ChildPath "$Env:Name-$Creation.tar"
+    Rename-Item -Path "$BackupsFile" -NewName "$TimeFile"
+
+    Write-Host "Distro '$Env:Name' Exported to '$TimeFile'"
 }
 catch {
     Write-Host "Export Error: $($PsItem.Exception.Message)"

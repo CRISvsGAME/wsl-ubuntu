@@ -8,12 +8,28 @@ try {
 
     . "$ConfigFile"
 
+    if (-Not "$Env:Name") {
+        Write-Host "Name Variable Not Set in '$ConfigFile'"
+        exit 1
+    }
+
     if (-Not "$Env:Distro") {
         Write-Host "Distro Variable Not Set in '$ConfigFile'"
         exit 1
     }
 
-    wsl --install "$Env:Distro"
+    if (-Not "$Env:DistrosDir") {
+        Write-Host "DistrosDir Variable Not Set in '$ConfigFile'"
+        exit 1
+    }
+
+    if (-Not (Test-Path -Path "$Env:DistrosDir\$Env:Name" -PathType Container)) {
+        mkdir "$Env:DistrosDir\$Env:Name"
+    }
+
+    $DistrosPath = Resolve-Path -Path "$Env:DistrosDir\$Env:Name"
+
+    wsl --install "$Env:Distro" --location "$DistrosPath" --name "$Env:Name"
 }
 catch {
     Write-Host "Install Error: $($PsItem.Exception.Message)"
